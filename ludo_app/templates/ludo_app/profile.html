@@ -1,0 +1,279 @@
+{% extends "ludo_app/base.html" %}
+
+{% block title %}Player Profile — Ludo Royal Arena{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-5" data-aos="fade-up">
+    <div class="royal-card p-4 h-100">
+      {% if current_user %}
+      <div class="text-center mb-4">
+        <img src="{{ current_user.avatar_url }}" alt="{{ current_user.display_name }}" class="user-avatar-lg mb-3" id="profileAvatarPreview">
+        <h4 class="fw-bold text-white mb-1">{{ current_user.display_name }}</h4>
+        <div class="text-secondary small mb-2">{{ current_user.email }}</div>
+        <div class="d-flex justify-content-center gap-2">
+          <span class="color-badge {{ current_user.favorite_color }}">{{ current_user.favorite_color }}</span>
+          <span class="badge bg-warning bg-opacity-20 text-warning border border-warning border-opacity-25">
+            {{ summary.tier }}
+          </span>
+        </div>
+      </div>
+
+      <form id="profileUpdateForm">
+        <div class="mb-3">
+          <label class="form-label small text-secondary" for="profDisplayName">Display Name</label>
+          <input type="text" class="form-control royal-input" id="profDisplayName" value="{{ current_user.display_name }}" maxlength="40" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small text-secondary" for="profColor">Preferred Token Color</label>
+          <select class="form-select royal-input" id="profColor">
+            <option value="red" {% if current_user.favorite_color == 'red' %}selected{% endif %}>Red</option>
+            <option value="green" {% if current_user.favorite_color == 'green' %}selected{% endif %}>Green</option>
+            <option value="yellow" {% if current_user.favorite_color == 'yellow' %}selected{% endif %}>Yellow</option>
+            <option value="blue" {% if current_user.favorite_color == 'blue' %}selected{% endif %}>Blue</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small text-secondary">Quick Avatar Preset</label>
+          <div class="d-flex flex-wrap gap-2">
+            {% for seed in avatar_seeds %}
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle p-1 avatar-preset-btn"
+                    data-avatar="https://api.dicebear.com/9.x/avataaars/svg?seed={{ seed }}&backgroundColor=b6e3f4">
+              <img src="https://api.dicebear.com/9.x/avataaars/svg?seed={{ seed }}&backgroundColor=b6e3f4" width="34" height="34" class="rounded-circle" alt="{{ seed }}">
+            </button>
+            {% endfor %}
+          </div>
+          <input type="hidden" id="profAvatarUrl" value="{{ current_user.avatar_url }}">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small text-secondary" for="profBio">Player Bio</label>
+          <textarea class="form-control royal-input" id="profBio" rows="2" maxlength="180">{{ current_user.bio }}</textarea>
+        </div>
+        <button type="submit" class="btn btn-royal-primary w-100 py-2 fw-semibold mb-2">
+          <i class="bi bi-check2-circle me-1"></i> Save Profile to Database
+        </button>
+      </form>
+      <button type="button" class="btn btn-outline-danger w-100 py-2 fw-semibold js-logout-btn" id="profileLogoutBtn">
+        <i class="bi bi-box-arrow-right me-1"></i> Sign Out
+      </button>
+      {% else %}
+      <div class="text-center py-5">
+        <i class="bi bi-person-circle fs-1 text-secondary mb-3 d-block"></i>
+        <h5 class="fw-bold text-white">Not Signed In</h5>
+        <p class="text-secondary small mb-4">Sign in with Google or Demo Account to customize your profile and save stats to Firestore.</p>
+        <button type="button" class="btn btn-google-signin px-4 py-2" data-bs-toggle="modal" data-bs-target="#authModal">
+          <i class="bi bi-google me-2"></i>Sign In Now
+        </button>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-7 d-flex flex-column gap-4" data-aos="fade-up" data-aos-delay="100">
+    <!-- Lifetime Statistics -->
+    <div class="royal-card p-4">
+      <h5 class="fw-bold text-white mb-3"><i class="bi bi-bar-chart-fill text-warning me-2"></i>Lifetime Statistics</h5>
+      <div class="row g-3">
+        <div class="col-6 col-sm-4" data-aos="fade-up" data-aos-delay="40">
+          <div class="kpi-card">
+            <div class="small text-secondary">Total Coins</div>
+            <div class="fs-4 fw-bold font-mono text-warning"><i class="fa-solid fa-coins me-1"></i>{{ shop_data.coins }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-4" data-aos="fade-up" data-aos-delay="80">
+          <div class="kpi-card">
+            <div class="small text-secondary">Wins / Matches</div>
+            <div class="fs-4 fw-bold font-mono text-success">{{ summary.wins }} / {{ summary.games_played }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-4" data-aos="fade-up" data-aos-delay="120">
+          <div class="kpi-card">
+            <div class="small text-secondary">Achievements</div>
+            <div class="fs-4 fw-bold font-mono text-info">{{ summary.achievements_unlocked }} / {{ summary.achievements_total }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-4" data-aos="fade-up" data-aos-delay="160">
+          <div class="kpi-card">
+            <div class="small text-secondary">Global Rank</div>
+            <div class="fs-4 fw-bold font-mono text-warning">#{{ summary.rank|default:"—" }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-4" data-aos="fade-up" data-aos-delay="200">
+          <div class="kpi-card">
+            <div class="small text-secondary">ELO Rating</div>
+            <div class="fs-4 fw-bold font-mono text-white">{{ summary.rating }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-4" data-aos="fade-up" data-aos-delay="240">
+          <div class="kpi-card">
+            <div class="small text-secondary">Captures</div>
+            <div class="fs-4 fw-bold font-mono text-danger">{{ summary.captures }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- My Collection (Purchased & Equipped Dice Skins) -->
+    <div class="royal-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold text-white mb-0"><i class="fa-solid fa-dice-d20 text-info me-2"></i>My Collection</h5>
+          <div class="small text-secondary">Equip any unlocked dice skin for your Arena turns.</div>
+        </div>
+        <a href="{% url 'ludo_app:shop' %}" class="btn btn-sm btn-royal-gold px-3 fw-semibold">
+          <i class="fa-solid fa-store me-1"></i> Visit Dice Shop
+        </a>
+      </div>
+
+      {% if current_user %}
+      <div class="row g-3" id="collectionGrid">
+        {% for skin in shop_data.owned_skins %}
+        <div class="col-12 col-sm-6">
+          <div class="p-3 rounded-4 bg-white bg-opacity-5 border {% if skin.slug == shop_data.equipped_skin.slug %}border-warning{% else %}border-white border-opacity-10{% endif %} d-flex align-items-center justify-content-between gap-2 collection-card" data-skin-slug="{{ skin.slug }}">
+            <div class="d-flex align-items-center gap-3">
+              <div class="mini-preview-stage">
+                <div class="dice-cube mini-preview-dice {{ skin.css_class }}">
+                  <div class="dice-face face-1"><span></span><span></span><span></span><span></span><span class="pip"></span><span></span><span></span><span></span><span></span></div>
+                  <div class="dice-face face-2"><span class="pip"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="pip"></span></div>
+                  <div class="dice-face face-3"><span class="pip"></span><span></span><span></span><span></span><span class="pip"></span><span></span><span></span><span></span><span class="pip"></span></div>
+                  <div class="dice-face face-4"><span class="pip"></span><span></span><span class="pip"></span><span></span><span></span><span></span><span class="pip"></span><span></span><span class="pip"></span></div>
+                  <div class="dice-face face-5"><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span></div>
+                  <div class="dice-face face-6"><span class="pip"></span><span></span><span class="pip"></span><span class="pip"></span><span></span><span class="pip"></span><span class="pip"></span><span></span><span class="pip"></span></div>
+                </div>
+              </div>
+              <div>
+                <div class="fw-semibold small text-white">{{ skin.name }}</div>
+                <span class="rarity-pill rarity-{{ skin.rarity }}">{{ skin.rarity_label }}</span>
+              </div>
+            </div>
+            {% if skin.slug == shop_data.equipped_skin.slug %}
+              <span class="badge bg-success px-3 py-2 js-collection-status"><i class="fa-solid fa-check me-1"></i>Equipped</span>
+            {% else %}
+              <button type="button" class="btn btn-sm btn-outline-warning px-3 js-collection-equip" data-slug="{{ skin.slug }}" data-name="{{ skin.name }}">Equip</button>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-secondary small mb-0">Sign in to view and equip your purchased dice skins.</p>
+      {% endif %}
+    </div>
+
+    <!-- Recent Coin Transactions -->
+    {% if current_user %}
+    <div class="royal-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold text-white mb-0"><i class="fa-solid fa-receipt text-warning me-2"></i>Coin Transaction History</h5>
+        <a href="{% url 'ludo_app:shop' %}" class="small text-info text-decoration-none">Open Shop &rarr;</a>
+      </div>
+      <div class="table-responsive" style="max-height: 220px; overflow-y: auto;">
+        <table class="table royal-table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Activity</th>
+              <th>Coins</th>
+              <th>Balance</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tx in transactions %}
+            <tr>
+              <td>
+                <div class="small fw-semibold text-white">{{ tx.tx_label }}</div>
+                <div class="text-secondary" style="font-size: 0.72rem;">{{ tx.description }}</div>
+              </td>
+              <td class="font-mono fw-bold {% if tx.amount >= 0 %}text-success{% else %}text-danger{% endif %}">
+                {% if tx.amount >= 0 %}+{% endif %}{{ tx.amount }}
+              </td>
+              <td class="font-mono text-warning">{{ tx.balance_after }}</td>
+              <td class="font-mono small text-secondary">{{ tx.created_at }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-secondary py-3 small">No coin transactions yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.avatar-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const url = btn.dataset.avatar;
+        document.getElementById('profAvatarUrl').value = url;
+        document.getElementById('profileAvatarPreview').src = url;
+      });
+    });
+
+    document.getElementById('profileUpdateForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        display_name: document.getElementById('profDisplayName').value.trim(),
+        favorite_color: document.getElementById('profColor').value,
+        avatar_url: document.getElementById('profAvatarUrl').value,
+        bio: document.getElementById('profBio').value.trim(),
+      };
+      const res = await fetch('/api/profile/update/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': window.LUDO_APP_CONFIG.csrfToken,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        if (window.Swal) {
+          await Swal.fire({
+            icon: 'success',
+            title: 'Profile Updated!',
+            text: 'Your player profile and preferences have been saved.',
+            timer: 1400,
+            showConfirmButton: false,
+            customClass: { popup: 'royal-swal-popup' },
+          });
+        } else {
+          window.showRoyalToast('Profile updated & synced!', 'success');
+        }
+        window.location.reload();
+      } else {
+        window.showRoyalToast(data.error || 'Could not update profile.', 'danger');
+      }
+    });
+
+    // Equip from My Collection
+    document.getElementById('collectionGrid')?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.js-collection-equip');
+      if (!btn) return;
+      const slug = btn.dataset.slug;
+      const name = btn.dataset.name;
+      try {
+        btn.disabled = true;
+        const res = await fetch('/api/shop/equip-skin/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': window.LUDO_APP_CONFIG.csrfToken,
+          },
+          body: JSON.stringify({ skin_slug: slug }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Could not equip skin.');
+        window.showRoyalToast(`Equipped ${name}!`, 'success');
+        setTimeout(() => window.location.reload(), 450);
+      } catch (err) {
+        window.showRoyalToast(err.message || 'Could not equip skin.', 'danger');
+        btn.disabled = false;
+      }
+    });
+  });
+</script>
+{% endblock %}

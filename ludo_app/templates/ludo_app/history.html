@@ -1,0 +1,46 @@
+{% extends "ludo_app/base.html" %}
+
+{% block title %}Match History — Ludo Royal Arena{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4" data-aos="fade-down">
+  <div>
+    <h2 class="fw-bold text-white mb-1"><i class="fa-solid fa-clock-rotate-left text-info me-2"></i>Match History</h2>
+    <p class="text-secondary mb-0">Inspect completed games, captures, turn counts, and match winners.</p>
+  </div>
+  <a href="{% url 'ludo_app:play' %}" class="btn btn-royal-primary px-4 py-2 fw-semibold">
+    <i class="bi bi-play-fill me-1"></i> New Match
+  </a>
+</div>
+
+<ul class="nav nav-pills mb-3 gap-2" id="historyTabs" role="tablist">
+  {% if current_user %}
+  <li class="nav-item" role="presentation">
+    <button class="nav-link active rounded-pill px-4" data-bs-toggle="pill" data-bs-target="#tabPersonal" type="button">
+      My Matches ({{ personal_matches|length }})
+    </button>
+  </li>
+  {% endif %}
+  <li class="nav-item" role="presentation">
+    <button class="nav-link {% if not current_user %}active{% endif %} rounded-pill px-4" data-bs-toggle="pill" data-bs-target="#tabGlobal" type="button">
+      Arena Recent ({{ global_matches|length }})
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+  {% if current_user %}
+  <div class="tab-pane fade show active" id="tabPersonal">
+    <div class="royal-card p-4">
+      {% include "ludo_app/_match_table.html" with matches=personal_matches empty_msg="You haven't completed a match yet. Jump into the Arena to record your first game!" %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="tab-pane fade {% if not current_user %}show active{% endif %}" id="tabGlobal">
+    <div class="royal-card p-4">
+      {% include "ludo_app/_match_table.html" with matches=global_matches empty_msg="No matches recorded yet." %}
+    </div>
+  </div>
+</div>
+{% endblock %}

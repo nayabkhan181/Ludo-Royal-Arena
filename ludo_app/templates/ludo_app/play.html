@@ -1,0 +1,223 @@
+{% extends "ludo_app/base.html" %}
+{% load static %}
+
+{% block title %}Play Ludo — Ludo Royal Arena{% endblock %}
+
+{% block content %}
+<!-- Match Top Toolbar -->
+<div class="royal-card p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2 animate__animated animate__fadeInDown">
+  <div class="d-flex flex-wrap align-items-center gap-2 gap-sm-3">
+    <a href="{% url 'ludo_app:dashboard' %}" class="btn btn-sm btn-outline-light rounded-pill px-3">
+      <i class="bi bi-arrow-left me-1"></i> Dashboard
+    </a>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <span class="fw-bold text-white">Royal Arena</span>
+      <span class="badge bg-primary bg-opacity-25 text-info" id="arenaModeBadge">
+        {% if is_offline %}Offline Mode{% elif mode == 'pass_and_play' %}Pass &amp; Play{% elif mode == 'friends' %}Friends Match{% else %}Vs AI{% endif %} &bull; {{ player_count }}P
+      </span>
+      <span class="speed-badge {{ speed_mode }}" id="arenaSpeedBadge">{{ speed_mode }} Mode</span>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#diceCustomizeModal" title="Customize Dice Skins per Player">
+      <i class="fa-solid fa-dice-d20 me-1"></i> Dice Skins
+    </button>
+    <select class="form-select form-select-sm royal-input" id="arenaSpeedSelect" style="width: auto;" aria-label="Change Game Mode">
+      <option value="easy" {% if speed_mode == 'easy' %}selected{% endif %}>Easy</option>
+      <option value="medium" {% if speed_mode == 'medium' %}selected{% endif %}>Medium</option>
+      <option value="fast" {% if speed_mode == 'fast' %}selected{% endif %}>Fast</option>
+    </select>
+    <span class="badge bg-dark border border-white border-opacity-15 px-3 py-2 font-mono">
+      <i class="bi bi-stopwatch me-1 text-warning"></i><span id="matchTimer">00:00</span>
+    </span>
+    <span class="badge bg-dark border border-white border-opacity-15 px-3 py-2 font-mono">
+      Turn #<span id="turnCounter">1</span>
+    </span>
+    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" id="btnToggleSound" title="Toggle Sound Effects">
+      <i class="bi bi-volume-up-fill" id="soundIcon"></i>
+    </button>
+    <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-3" id="btnRestartMatch">
+      <i class="bi bi-arrow-clockwise me-1"></i> Restart
+    </button>
+  </div>
+</div>
+
+<!-- 3-Column Arena Grid: Left Players | 15x15 Ludo Board | Dice & Right Players + Log -->
+<div class="arena-grid">
+  <!-- Left Column: Top-Left (Red) & Bottom-Left (Blue) Player Profiles -->
+  <div class="d-flex flex-column gap-3 order-3 order-xl-1">
+    <div id="playerHudLeft" class="d-flex flex-column gap-3 mobile-hud-pair"></div>
+
+    <!-- Rules Quick Reference -->
+    <div class="royal-card p-3 small text-secondary d-none d-xl-block">
+      <div class="fw-bold text-white mb-2"><i class="bi bi-book-half text-info me-1"></i>Arena Rules</div>
+      <ul class="ps-3 mb-0 d-flex flex-column gap-1" id="arenaRulesList">
+        <li>Roll <strong class="text-white">6</strong> to deploy a token or gain a bonus roll.</li>
+        <li>Three 6s in a row forfeits the turn.</li>
+        <li>Landing on an opponent outside <strong class="text-warning">★ Safe</strong> cells captures it + grants a bonus roll!</li>
+        <li><strong class="text-warning">Fast Mode:</strong> Faster dice &amp; token hops — roll <strong class="text-white">6</strong> to deploy!</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Center Column: Traditional 15x15 Ludo Board -->
+  <div class="order-1 order-xl-2">
+    <div class="board-frame" id="boardFrame">
+      <div class="ludo-board" id="ludoBoard" aria-label="Traditional 4-Player Ludo Board">
+        <!-- Populated dynamically by ludo-engine.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Animated Current Turn Dice Stage, Right Player Profiles & Live Event Log -->
+  <div class="d-flex flex-column gap-3 order-2 order-xl-3">
+    <!-- Persistent Current Turn Dice Control Panel -->
+    <div class="royal-card current-turn-card p-3 text-center" id="currentTurnCard">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="small text-uppercase fw-bold text-secondary" style="letter-spacing: 0.08em;">Current Turn</span>
+        <span class="turn-status-pill" id="turnStatusPill"><i class="fa-solid fa-dice"></i> Ready to Roll</span>
+      </div>
+
+      <div class="d-flex align-items-center justify-content-between gap-2 p-2 rounded-3 bg-dark bg-opacity-50 border border-white border-opacity-10 mb-2">
+        <div class="d-flex align-items-center gap-2 text-start min-w-0">
+          <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Active Player" class="user-avatar-sm flex-shrink-0" id="turnPlayerAvatar">
+          <div class="text-truncate">
+            <div class="fw-bold text-white small text-truncate" id="turnPlayerName">Player 1</div>
+            <div class="d-flex align-items-center gap-1 flex-wrap">
+              <span class="color-badge red" id="turnColorBadge">RED</span>
+              <span class="badge bg-warning bg-opacity-25 text-warning font-mono" style="font-size:0.68rem;" id="turnPlayerCoins">
+                <i class="fa-solid fa-coins me-1"></i>0
+              </span>
+            </div>
+          </div>
+        </div>
+        <span class="badge bg-dark border border-white border-opacity-15 text-info" style="font-size: 0.68rem;" id="turnDiceSkinBadge">
+          Classic Ivory
+        </span>
+      </div>
+
+      <div class="dice-stage mb-2">
+        <button type="button" class="dice-cube-btn ready-to-roll" id="btnRollDice" aria-label="Roll Dice">
+          <div class="dice-perspective-wrap">
+            <div class="dice-tilt-frame">
+              <div class="dice-cube dice-skin-classic" id="diceCube">
+                <!-- Face 1 -->
+                <div class="dice-face face-1">
+                  <span></span><span></span><span></span>
+                  <span></span><span class="pip"></span><span></span>
+                  <span></span><span></span><span></span>
+                </div>
+                <!-- Face 2 -->
+                <div class="dice-face face-2">
+                  <span class="pip"></span><span></span><span></span>
+                  <span></span><span></span><span></span>
+                  <span></span><span></span><span class="pip"></span>
+                </div>
+                <!-- Face 3 -->
+                <div class="dice-face face-3">
+                  <span class="pip"></span><span></span><span></span>
+                  <span></span><span class="pip"></span><span></span>
+                  <span></span><span></span><span class="pip"></span>
+                </div>
+                <!-- Face 4 -->
+                <div class="dice-face face-4">
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                  <span></span><span></span><span></span>
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                </div>
+                <!-- Face 5 -->
+                <div class="dice-face face-5">
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                  <span></span><span class="pip"></span><span></span>
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                </div>
+                <!-- Face 6 -->
+                <div class="dice-face face-6">
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <span class="dice-floor-shadow" aria-hidden="true"></span>
+        </button>
+
+        <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+          <span class="dice-result-pill border-warning border-opacity-50" id="currentDiceValueBadge">Dice: 1</span>
+          <span class="dice-result-pill" id="diceResultBadge">Last Roll: —</span>
+        </div>
+        <div class="fw-semibold small text-light text-opacity-75" id="dicePrompt">Click the dice or press Space to roll!</div>
+      </div>
+
+      <div class="next-turn-strip d-flex justify-content-between align-items-center" id="nextTurnIndicator">
+        <span class="text-secondary">Next Turn:</span>
+        <span class="fw-semibold text-white" id="nextTurnName">—</span>
+      </div>
+    </div>
+
+    <div id="playerHudRight" class="d-flex flex-column gap-3 mobile-hud-pair"></div>
+
+    <!-- Live Match Feed -->
+    <div class="royal-card p-3">
+      <div class="fw-bold small text-white mb-2"><i class="bi bi-activity text-warning me-1"></i>Match Feed</div>
+      <div class="match-log-list" id="matchLogList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Victory Celebration Modal -->
+<div class="modal fade" id="victoryModal" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content royal-modal text-center p-3 animate__animated animate__zoomIn">
+      <div class="modal-body p-4">
+        <div class="display-3 mb-2 text-warning animate__animated animate__tada animate__infinite animate__slow"><i class="fa-solid fa-trophy"></i></div>
+        <h2 class="fw-bold text-white mb-1" id="victoryTitle">Victory!</h2>
+        <p class="text-secondary mb-3" id="victorySubtitle">Match complete and synced to leaderboard.</p>
+
+        <div class="royal-card p-3 mb-3 text-start" id="victoryStandings"></div>
+
+        <div class="small mb-4" id="victorySyncStatus">
+          <span class="spinner-border spinner-border-sm text-info me-1"></span> Saving match results...
+        </div>
+
+        <div class="d-flex gap-2 justify-content-center">
+          <button type="button" class="btn btn-royal-primary px-4 py-2 fw-semibold" id="btnPlayAgain">
+            <i class="bi bi-arrow-repeat me-1"></i> Play Again
+          </button>
+          <a href="{% url 'ludo_app:leaderboard' %}" class="btn btn-outline-warning px-4 py-2 fw-semibold" id="btnVictoryLeaderboard">
+            <i class="bi bi-trophy me-1"></i> Leaderboard
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Per-Player Dice Skin Customization Modal -->
+<div class="modal fade" id="diceCustomizeModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content royal-modal">
+      <div class="modal-header border-white border-opacity-10">
+        <h5 class="modal-title fw-bold"><i class="fa-solid fa-dice-d20 text-info me-2"></i>Customize Player Dice</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="text-secondary small mb-3">
+          Select an individual dice skin for each player in this match. Your own equipped skin is synced with your account.
+        </p>
+        <div id="playerDiceSelectors" class="d-flex flex-column gap-3"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  window.LUDO_MATCH_CONFIG = {{ match_config_json|safe }};
+</script>
+<script defer src="{% static 'ludo_app/js/audio.js' %}"></script>
+<script defer src="{% static 'ludo_app/js/ludo-engine.js' %}?v=20261223j"></script>
+{% endblock %}

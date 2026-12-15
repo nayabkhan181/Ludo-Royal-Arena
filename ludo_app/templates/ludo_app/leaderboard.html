@@ -1,0 +1,105 @@
+{% extends "ludo_app/base.html" %}
+{% load static %}
+
+{% block title %}Leaderboard — Ludo Royal Arena{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4" data-aos="fade-down">
+  <div>
+    <h2 class="fw-bold text-white mb-1"><i class="fa-solid fa-trophy text-warning me-2"></i>Global Leaderboard</h2>
+    <p class="text-secondary mb-0">Live rankings synced from Firebase Firestore &amp; match performance.</p>
+  </div>
+  <div class="input-group w-100" style="max-width: 300px;">
+    <span class="input-group-text royal-input border-end-0"><i class="bi bi-search text-secondary"></i></span>
+    <input type="text" class="form-control royal-input border-start-0" id="leaderboardSearch" placeholder="Search player...">
+  </div>
+</div>
+
+<!-- Top 3 Podium -->
+{% if podium %}
+<div class="row g-3 mb-4">
+  {% for p in podium %}
+  <div class="col-md-4" data-aos="fade-up" data-aos-delay="{{ forloop.counter0 }}00">
+    <div class="podium-card rank-{{ p.rank }} h-100 royal-card-hover">
+      <div class="mb-2">
+        {% if p.rank == 1 %}
+        <span class="badge bg-warning text-dark px-3 py-1 fw-bold"><i class="bi bi-crown-fill me-1"></i>#1 CHAMPION</span>
+        {% elif p.rank == 2 %}
+        <span class="badge bg-light text-dark px-3 py-1 fw-bold">#2 RUNNER-UP</span>
+        {% else %}
+        <span class="badge bg-danger px-3 py-1 fw-bold">#3 CONTENDER</span>
+        {% endif %}
+      </div>
+      <img src="{{ p.avatar_url }}" alt="{{ p.display_name }}" class="user-avatar-lg my-2">
+      <h5 class="fw-bold text-white mb-1">{{ p.display_name }}</h5>
+      <div class="mb-2"><span class="color-badge {{ p.favorite_color }}">{{ p.favorite_color }}</span></div>
+      <div class="fs-3 fw-bold font-mono text-warning">{{ p.rating }} <span class="fs-6 text-secondary">ELO</span></div>
+      <div class="small text-secondary mt-1">
+        {{ p.wins }} Wins / {{ p.games_played }} Games ({{ p.win_rate }}%) &bull; {{ p.captures }} Captures
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Full Rankings Table -->
+<div class="royal-card p-4" data-aos="fade-up" data-aos-delay="120">
+  <div class="table-responsive">
+    <table class="table royal-table align-middle mb-0" id="leaderboardTable">
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Player</th>
+          <th>Color</th>
+          <th>ELO Rating</th>
+          <th>Wins / Played</th>
+          <th>Win Rate</th>
+          <th>Captures</th>
+          <th>Best Streak</th>
+          <th>Points</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in leaderboard %}
+        <tr class="leaderboard-row {% if current_user and row.uid == current_user.uid %}table-active{% endif %}">
+          <td class="font-mono fw-bold">#{{ row.rank }}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <img src="{{ row.avatar_url }}" alt="{{ row.display_name }}" class="user-avatar-sm">
+              <span class="fw-semibold text-white player-name-cell">{{ row.display_name }}</span>
+              {% if current_user and row.uid == current_user.uid %}
+              <span class="badge bg-primary bg-opacity-25 text-info small">You</span>
+              {% endif %}
+            </div>
+          </td>
+          <td><span class="color-badge {{ row.favorite_color }}">{{ row.favorite_color }}</span></td>
+          <td class="font-mono fw-bold text-warning">{{ row.rating }}</td>
+          <td class="font-mono">{{ row.wins }} / {{ row.games_played }}</td>
+          <td class="font-mono text-success">{{ row.win_rate }}%</td>
+          <td class="font-mono">{{ row.captures }}</td>
+          <td class="font-mono">{{ row.best_streak }}</td>
+          <td class="font-mono text-info">{{ row.total_points }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="text-center text-secondary py-4">No players ranked yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('leaderboardSearch')?.addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll('.leaderboard-row').forEach((row) => {
+        const name = row.querySelector('.player-name-cell')?.textContent.toLowerCase() || '';
+        row.style.display = name.includes(q) ? '' : 'none';
+      });
+    });
+  });
+</script>
+{% endblock %}

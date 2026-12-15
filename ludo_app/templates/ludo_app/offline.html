@@ -1,0 +1,177 @@
+{% extends "ludo_app/base.html" %}
+{% load static %}
+
+{% block title %}Offline Mode — Ludo Royal Arena{% endblock %}
+
+{% block content %}
+<div class="row g-4 align-items-start">
+  <!-- Offline Match Launcher -->
+  <div class="col-lg-7" data-aos="fade-up">
+    <div class="royal-card p-4 p-lg-5 border-primary border-opacity-25">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <span class="badge bg-info bg-opacity-20 text-info border border-info border-opacity-25 mb-2">
+            <i class="fa-solid fa-plane-departure me-1"></i> Works Without Internet
+          </span>
+          <h2 class="fw-bold text-white mb-1">Offline Ludo Arena</h2>
+          <p class="text-secondary small mb-0">
+            Play against AI bots or local Pass &amp; Play on one device using your unlocked dice skins. Eligible rewards sync automatically when you reconnect.
+          </p>
+        </div>
+        <span class="badge px-3 py-2 font-mono" id="networkBadge">
+          <i class="fa-solid fa-circle me-1"></i>Checking...
+        </span>
+      </div>
+
+      <form action="{% url 'ludo_app:play' %}" method="get" id="offlineLaunchForm">
+        <input type="hidden" name="offline" value="1">
+
+        <div class="mb-3">
+          <label class="form-label small text-secondary fw-semibold">Offline Play Type</label>
+          <div class="btn-group w-100" role="group">
+            <input type="radio" class="btn-check" name="mode" id="offModeAi" value="vs_ai" checked>
+            <label class="btn btn-outline-primary" for="offModeAi"><i class="fa-solid fa-robot me-1"></i>Offline AI Bots</label>
+
+            <input type="radio" class="btn-check" name="mode" id="offModePass" value="pass_and_play">
+            <label class="btn btn-outline-primary" for="offModePass"><i class="fa-solid fa-users me-1"></i>Local Pass &amp; Play</label>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small text-secondary fw-semibold">Game Mode</label>
+          <div class="speed-grid">
+            <div>
+              <input type="radio" class="btn-check" name="speed" id="offEasy" value="easy">
+              <label class="speed-option-label easy" for="offEasy">
+                <i class="fa-solid fa-face-smile text-success fs-5"></i>
+                <span class="fw-bold small text-white mt-1">Easy</span>
+              </label>
+            </div>
+            <div>
+              <input type="radio" class="btn-check" name="speed" id="offMedium" value="medium" checked>
+              <label class="speed-option-label medium" for="offMedium">
+                <i class="fa-solid fa-shield-halved text-info fs-5"></i>
+                <span class="fw-bold small text-white mt-1">Medium</span>
+              </label>
+            </div>
+            <div>
+              <input type="radio" class="btn-check" name="speed" id="offFast" value="fast">
+              <label class="speed-option-label fast" for="offFast">
+                <i class="fa-solid fa-bolt text-warning fs-5"></i>
+                <span class="fw-bold small text-white mt-1">Fast</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-2 mb-4">
+          <div class="col-6">
+            <label class="form-label small text-secondary fw-semibold" for="offPlayers">Players</label>
+            <select class="form-select royal-input" name="players" id="offPlayers">
+              <option value="2">2 Players</option>
+              <option value="4" selected>4 Players</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small text-secondary fw-semibold" for="offColor">Your Color</label>
+            <select class="form-select royal-input" name="color" id="offColor">
+              <option value="red">Red</option>
+              <option value="green">Green</option>
+              <option value="yellow">Yellow</option>
+              <option value="blue">Blue</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-royal-primary w-100 py-2 fs-6 fw-bold">
+          <i class="fa-solid fa-play me-1"></i> Start Offline Match
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Offline Sync Queue & Cached Unlocked Skins -->
+  <div class="col-lg-5 d-flex flex-column gap-4" data-aos="fade-up" data-aos-delay="100">
+    <div class="royal-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold text-white mb-0"><i class="fa-solid fa-cloud-arrow-up text-warning me-2"></i>Offline Match Sync</h5>
+          <div class="small text-secondary">Queued matches awaiting server verification.</div>
+        </div>
+        <span class="badge bg-warning text-dark font-mono" id="offlineQueueCount">0</span>
+      </div>
+
+      <div id="offlineQueueList" class="d-flex flex-column gap-2 mb-3"></div>
+
+      <button type="button" class="btn btn-royal-gold w-100 py-2 fw-semibold" id="btnSyncOfflineNow">
+        <i class="fa-solid fa-rotate me-1"></i> Sync &amp; Claim Rewards Now
+      </button>
+    </div>
+
+    <div class="royal-card p-4">
+      <h5 class="fw-bold text-white mb-2"><i class="fa-solid fa-dice-d20 text-info me-2"></i>Cached Unlocked Dice Skins</h5>
+      <p class="small text-secondary mb-3">Your purchased skins are cached locally so you can use them offline anytime.</p>
+      <div class="d-flex flex-wrap gap-2" id="offlineCachedSkins">
+        {% for skin in shop_data.owned_skins %}
+        <span class="badge bg-dark border border-white border-opacity-20 px-3 py-2">
+          <i class="fa-solid fa-dice me-1" style="color: {{ skin.accent_color }};"></i>{{ skin.name }}
+        </span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const netBadge = document.getElementById('networkBadge');
+    function updateNetStatus() {
+      if (!netBadge) return;
+      if (navigator.onLine) {
+        netBadge.className = 'badge bg-success bg-opacity-25 text-success border border-success border-opacity-25 px-3 py-2 font-mono';
+        netBadge.innerHTML = '<i class="fa-solid fa-wifi me-1"></i>Online (Auto-Sync Ready)';
+      } else {
+        netBadge.className = 'badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25 px-3 py-2 font-mono';
+        netBadge.innerHTML = '<i class="fa-solid fa-plane-departure me-1"></i>Offline Mode Active';
+      }
+    }
+    updateNetStatus();
+    window.addEventListener('online', updateNetStatus);
+    window.addEventListener('offline', updateNetStatus);
+
+    if (window.LudoOfflineSync) {
+      window.LudoOfflineSync.renderQueueUI();
+      const cached = window.LudoOfflineSync.getCachedInventory();
+      if (cached?.economy?.owned_skins?.length) {
+        const box = document.getElementById('offlineCachedSkins');
+        if (box) {
+          box.innerHTML = cached.economy.owned_skins
+            .map(
+              (s) => `
+              <span class="badge bg-dark border border-white border-opacity-20 px-3 py-2">
+                <i class="fa-solid fa-dice me-1" style="color: ${s.accent_color};"></i>${s.name}
+              </span>
+            `
+            )
+            .join('');
+        }
+      }
+    }
+
+    document.getElementById('btnSyncOfflineNow')?.addEventListener('click', async () => {
+      if (!navigator.onLine) {
+        window.showRoyalToast('You are currently offline. Matches will sync automatically once reconnected.', 'warning');
+        return;
+      }
+      const res = await window.LudoOfflineSync?.syncPendingMatches(false);
+      if (res && res.synced > 0) {
+        window.showRoyalToast(`Synced ${res.synced} match(es) for +${res.coinsAwarded} coins!`, 'success');
+      } else {
+        window.showRoyalToast('All eligible offline matches are already synced.', 'info');
+      }
+    });
+  });
+</script>
+{% endblock %}

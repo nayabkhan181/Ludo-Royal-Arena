@@ -1,0 +1,179 @@
+{% extends "ludo_app/base.html" %}
+{% load static %}
+
+{% block title %}Dice Shop — Ludo Royal Arena{% endblock %}
+
+{% block content %}
+<!-- Shop Header & Balance -->
+<div class="royal-card p-4 mb-4 animate__animated animate__fadeIn" data-aos="fade-up">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <div class="small text-uppercase fw-bold text-info mb-1" style="letter-spacing: 0.08em;">
+        <i class="fa-solid fa-store me-1"></i> Royal Armory
+      </div>
+      <h2 class="fw-bold text-white mb-1">Dice Skins &amp; Customization Shop</h2>
+      <p class="text-secondary mb-0 small">
+        Unlock colorful, animated, and legendary dice skins using coins earned from Arena victories.
+      </p>
+    </div>
+
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="px-4 py-2 rounded-4 bg-dark bg-opacity-75 border border-warning border-opacity-50 d-flex align-items-center gap-2">
+        <i class="fa-solid fa-coins text-warning fs-4"></i>
+        <div>
+          <div class="text-secondary" style="font-size: 0.7rem;">YOUR BALANCE</div>
+          <div class="fs-4 fw-bold font-mono text-white lh-1" id="shopCoinBalance">{{ shop_data.coins }}</div>
+        </div>
+      </div>
+      <a href="{% url 'ludo_app:play' %}" class="btn btn-royal-primary px-4 py-2 fw-semibold">
+        <i class="fa-solid fa-play me-1"></i> Earn More Coins
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Filter Pills -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" data-aos="fade-up">
+  <div class="btn-group flex-wrap" role="group" aria-label="Filter Dice Skins">
+    <button type="button" class="btn btn-outline-light active js-shop-filter" data-filter="all">All Skins</button>
+    <button type="button" class="btn btn-outline-info js-shop-filter" data-filter="animated">Animated</button>
+    <button type="button" class="btn btn-outline-warning js-shop-filter" data-filter="legendary">Epic &amp; Legendary</button>
+    <button type="button" class="btn btn-outline-success js-shop-filter" data-filter="owned">My Owned</button>
+  </div>
+
+  <div class="small text-secondary">
+    Currently Equipped: <strong class="text-warning" id="shopEquippedLabel">{{ shop_data.equipped_skin.name }}</strong>
+  </div>
+</div>
+
+<!-- Dice Skin Catalog Grid -->
+<div class="row g-4 mb-5" id="shopCatalogGrid">
+  {% for skin in shop_data.catalog %}
+  <div class="col-12 col-sm-6 col-lg-4 shop-skin-col"
+       data-animated="{{ skin.is_animated|yesno:'true,false' }}"
+       data-rarity="{{ skin.rarity }}"
+       data-owned="{{ skin.is_owned|yesno:'true,false' }}"
+       data-aos="fade-up">
+    <div class="royal-card royal-card-hover p-4 h-100 d-flex flex-column justify-content-between skin-card {% if skin.is_equipped %}border-warning border-opacity-75{% endif %}"
+         data-skin-slug="{{ skin.slug }}">
+      <div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="rarity-pill rarity-{{ skin.rarity }}">{{ skin.rarity_label }}</span>
+          {% if skin.is_animated %}
+          <span class="badge bg-info bg-opacity-20 text-info border border-info border-opacity-25">
+            <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Animated
+          </span>
+          {% endif %}
+        </div>
+
+        <!-- Interactive 3D Dice Preview -->
+        <div class="shop-dice-stage my-3 js-preview-spin" title="Click to preview roll">
+          <div class="dice-cube preview-dice {{ skin.css_class }}">
+            <div class="dice-face face-1"><span></span><span></span><span></span><span></span><span class="pip"></span><span></span><span></span><span></span><span></span></div>
+            <div class="dice-face face-2"><span class="pip"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="pip"></span></div>
+            <div class="dice-face face-3"><span class="pip"></span><span></span><span></span><span></span><span class="pip"></span><span></span><span></span><span></span><span class="pip"></span></div>
+            <div class="dice-face face-4"><span class="pip"></span><span></span><span class="pip"></span><span></span><span></span><span></span><span class="pip"></span><span></span><span class="pip"></span></div>
+            <div class="dice-face face-5"><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span></div>
+            <div class="dice-face face-6"><span class="pip"></span><span></span><span class="pip"></span><span class="pip"></span><span></span><span class="pip"></span><span class="pip"></span><span></span><span class="pip"></span></div>
+          </div>
+        </div>
+
+        <h5 class="fw-bold text-white text-center mb-1">{{ skin.name }}</h5>
+        <p class="text-secondary small text-center mb-3">{{ skin.description }}</p>
+      </div>
+
+      <div class="pt-2 border-top border-white border-opacity-10">
+        {% if not current_user %}
+          <button type="button" class="btn btn-outline-light w-100 fw-semibold" data-bs-toggle="modal" data-bs-target="#authModal">
+            <i class="fa-solid fa-lock me-1"></i> Sign In to Unlock ({{ skin.price }} Coins)
+          </button>
+        {% elif skin.is_equipped %}
+          <button type="button" class="btn btn-success w-100 fw-semibold js-skin-action" disabled data-slug="{{ skin.slug }}">
+            <i class="fa-solid fa-circle-check me-1"></i> Equipped
+          </button>
+        {% elif skin.is_owned %}
+          <button type="button" class="btn btn-outline-warning w-100 fw-semibold js-equip-skin" data-slug="{{ skin.slug }}" data-name="{{ skin.name }}">
+            <i class="fa-solid fa-hand-pointer me-1"></i> Equip Skin
+          </button>
+        {% elif skin.can_afford %}
+          <button type="button" class="btn btn-royal-gold w-100 fw-bold js-buy-skin" data-slug="{{ skin.slug }}" data-name="{{ skin.name }}" data-price="{{ skin.price }}">
+            <i class="fa-solid fa-coins me-1"></i> Buy for {{ skin.price }} Coins
+          </button>
+        {% else %}
+          <button type="button" class="btn btn-outline-secondary w-100 fw-semibold js-buy-skin" data-slug="{{ skin.slug }}" data-name="{{ skin.name }}" data-price="{{ skin.price }}">
+            <i class="fa-solid fa-lock me-1"></i> Locked &bull; {{ skin.price }} Coins
+          </button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Mode Coin Rewards & Transaction History -->
+<div class="row g-4" data-aos="fade-up">
+  <div class="col-lg-5">
+    <div class="royal-card p-4 h-100">
+      <h5 class="fw-bold text-white mb-3"><i class="fa-solid fa-award text-warning me-2"></i>Match Coin Rewards</h5>
+      <p class="small text-secondary mb-3">Every completed match automatically credits your account balance.</p>
+      <div class="d-flex flex-column gap-2 small">
+        <div class="d-flex justify-content-between p-2 px-3 rounded-3 bg-white bg-opacity-5">
+          <span class="text-white fw-semibold">Easy Mode</span>
+          <span class="font-mono text-warning">Win +{{ reward_rates.easy.win }} &bull; Play +{{ reward_rates.easy.play }}</span>
+        </div>
+        <div class="d-flex justify-content-between p-2 px-3 rounded-3 bg-white bg-opacity-5">
+          <span class="text-white fw-semibold">Medium Mode</span>
+          <span class="font-mono text-warning">Win +{{ reward_rates.medium.win }} &bull; Play +{{ reward_rates.medium.play }}</span>
+        </div>
+        <div class="d-flex justify-content-between p-2 px-3 rounded-3 bg-white bg-opacity-5">
+          <span class="text-white fw-semibold">Fast Mode</span>
+          <span class="font-mono text-warning">Win +{{ reward_rates.fast.win }} &bull; Play +{{ reward_rates.fast.play }}</span>
+        </div>
+        <div class="d-flex justify-content-between p-2 px-3 rounded-3 bg-white bg-opacity-5">
+          <span class="text-white fw-semibold">Friends Match</span>
+          <span class="font-mono text-warning">Win +{{ reward_rates.friends.win }} &bull; Play +{{ reward_rates.friends.play }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="royal-card p-4 h-100">
+      <h5 class="fw-bold text-white mb-3"><i class="fa-solid fa-receipt text-info me-2"></i>Coin Transaction History</h5>
+      <div class="table-responsive" style="max-height: 270px; overflow-y: auto;">
+        <table class="table royal-table align-middle mb-0" id="txHistoryTable">
+          <thead>
+            <tr>
+              <th>Activity</th>
+              <th>Change</th>
+              <th>Balance</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="txHistoryBody">
+            {% for tx in transactions %}
+            <tr>
+              <td>
+                <div class="fw-semibold small text-white">{{ tx.tx_label }}</div>
+                <div class="text-secondary" style="font-size: 0.72rem;">{{ tx.description }}</div>
+              </td>
+              <td class="font-mono fw-bold {% if tx.amount >= 0 %}text-success{% else %}text-danger{% endif %}">
+                {% if tx.amount >= 0 %}+{% endif %}{{ tx.amount }}
+              </td>
+              <td class="font-mono text-warning">{{ tx.balance_after }}</td>
+              <td class="font-mono small text-secondary">{{ tx.created_at }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-secondary py-4 small">Sign in and play matches to view your coin history.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script defer src="{% static 'ludo_app/js/shop.js' %}"></script>
+{% endblock %}

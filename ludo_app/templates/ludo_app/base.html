@@ -1,0 +1,276 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Ludo Royal Arena{% endblock %}</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('ludo_royal_theme');
+        var theme = saved === 'light' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.setAttribute('data-bs-theme', theme);
+      } catch (e) {}
+    })();
+  </script>
+  <!-- Preconnect & DNS Prefetch for optimized CDN loading -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="dns-prefetch" href="https://fonts.googleapis.com">
+  <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+  <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Bootstrap 5, Font Awesome, Bootstrap Icons, Animate.css & AOS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'ludo_app/css/styles.css' %}?v=20261223f">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="royal-body">
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-red"></div>
+    <div class="ambient-orb orb-blue"></div>
+    <div class="ambient-orb orb-green"></div>
+  </div>
+
+  {% if not hide_navbar %}
+  <!-- Top Gaming Navbar -->
+  <nav class="navbar navbar-expand-lg royal-navbar sticky-top">
+    <div class="container-fluid px-3 px-xl-4 royal-navbar-container" style="max-width: 1400px;">
+      <a class="navbar-brand d-inline-flex align-items-center gap-2 royal-brand" href="{% url 'ludo_app:dashboard' %}">
+        <span class="brand-emblem">
+          <span class="mini-dot dot-r"></span>
+          <span class="mini-dot dot-g"></span>
+          <span class="mini-dot dot-b"></span>
+          <span class="mini-dot dot-y"></span>
+        </span>
+        <span class="d-inline-flex align-items-baseline">
+          <span class="brand-title">LUDO ROYAL</span>
+          <span class="brand-sub d-none d-sm-inline">ARENA</span>
+        </span>
+      </a>
+
+      <button class="navbar-toggler border-0 shadow-none ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#royalNav" aria-controls="royalNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse royal-nav-collapse" id="royalNav">
+        <ul class="navbar-nav royal-nav-list">
+          <li class="nav-item">
+            <a class="nav-link royal-nav-link {% if active_nav == 'dashboard' %}active{% endif %}" href="{% url 'ludo_app:dashboard' %}">
+              <i class="fa-solid fa-table-columns"></i><span>Dashboard</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link royal-nav-link {% if active_nav == 'play' %}active{% endif %}" href="{% url 'ludo_app:play' %}">
+              <i class="fa-solid fa-dice"></i><span>Play Ludo</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link royal-nav-link {% if active_nav == 'shop' %}active{% endif %}" href="{% url 'ludo_app:shop' %}">
+              <i class="fa-solid fa-store"></i><span>Shop</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link royal-nav-link {% if active_nav == 'offline' %}active{% endif %}" href="{% url 'ludo_app:offline' %}">
+              <i class="fa-solid fa-plane-departure"></i><span>Offline</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link royal-nav-link {% if active_nav == 'leaderboard' %}active{% endif %}" href="{% url 'ludo_app:leaderboard' %}">
+              <i class="fa-solid fa-trophy"></i><span>Leaderboard</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link royal-nav-link {% if active_nav == 'history' %}active{% endif %}" href="{% url 'ludo_app:history' %}">
+              <i class="fa-solid fa-clock-rotate-left"></i><span>History</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link royal-nav-link {% if active_nav == 'profile' %}active{% endif %}" href="{% url 'ludo_app:profile' %}">
+              <i class="fa-solid fa-user-shield"></i><span>Profile</span>
+            </a>
+          </li>
+        </ul>
+
+        <div class="royal-nav-actions">
+          <button type="button" class="btn theme-toggle-btn js-theme-toggle" id="themeToggleBtn" aria-label="Switch to Light Mode" title="Switch to Light Mode">
+            <i class="fa-solid fa-moon js-theme-icon"></i>
+          </button>
+          {% if current_user %}
+          <a href="{% url 'ludo_app:shop' %}" class="nav-coin-pill text-decoration-none" title="Your Coin Balance — Visit Dice Shop">
+            <i class="fa-solid fa-coins text-warning"></i>
+            <span class="font-mono fw-bold text-white" id="navCoinBalance">{{ player_economy.coins }}</span>
+          </a>
+          <div class="dropdown">
+            <button class="btn user-pill dropdown-toggle d-inline-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <img src="{{ current_user.avatar_url }}" alt="{{ current_user.display_name }}" class="user-avatar-sm">
+              <span class="text-start lh-1 user-pill-meta">
+                <span class="d-block fw-semibold small text-white text-truncate user-pill-name">{{ current_user.display_name }}</span>
+                <span class="d-block text-warning font-mono" style="font-size: 0.68rem;">
+                  <i class="bi bi-star-fill me-1"></i>{{ current_user.stats.rating|default:1000 }} ELO
+                </span>
+              </span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end royal-dropdown">
+              <li>
+                <div class="px-3 py-2 border-bottom border-white border-opacity-10">
+                  <div class="small fw-semibold text-white">{{ current_user.display_name }}</div>
+                  <div class="text-secondary" style="font-size: 0.75rem;">{{ current_user.email }}</div>
+                </div>
+              </li>
+              <li><a class="dropdown-item" href="{% url 'ludo_app:profile' %}"><i class="bi bi-person-gear me-2"></i>Player Profile</a></li>
+              <li><a class="dropdown-item" href="{% url 'ludo_app:history' %}"><i class="bi bi-journal-text me-2"></i>Match History</a></li>
+              <li><hr class="dropdown-divider border-white border-opacity-10"></li>
+              <li><button class="dropdown-item text-danger js-logout-btn" id="btnLogout" type="button"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</button></li>
+            </ul>
+          </div>
+          {% else %}
+          <button class="btn btn-google-signin" type="button" data-bs-toggle="modal" data-bs-target="#authModal">
+            <i class="bi bi-google me-2"></i>Sign In
+          </button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+  {% else %}
+  <button type="button" class="btn theme-toggle-btn theme-toggle-floating js-theme-toggle" id="themeToggleBtn" aria-label="Switch to Light Mode" title="Switch to Light Mode">
+    <i class="fa-solid fa-moon js-theme-icon"></i>
+  </button>
+  {% endif %}
+
+  <!-- Main Content -->
+  <main class="{% if hide_navbar %}container-fluid min-vh-100 d-flex align-items-center justify-content-center py-4 px-3{% else %}container-xl py-4 page-enter{% endif %} position-relative">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Post-Login Animated Ludo Preloader -->
+  <div id="ludoPreloader" class="ludo-preloader d-none" aria-hidden="true">
+    <div class="preloader-inner text-center px-4">
+      <div class="preloader-glow-ring mx-auto mb-4">
+        <div class="preloader-orbit">
+          <span class="orbit-token t-red"></span>
+          <span class="orbit-token t-green"></span>
+          <span class="orbit-token t-yellow"></span>
+          <span class="orbit-token t-blue"></span>
+        </div>
+        <div class="preloader-dice-stage">
+          <div class="dice-cube preloader-dice dice-skin-gold" id="preloaderDice">
+            <div class="dice-face face-1"><span></span><span></span><span></span><span></span><span class="pip"></span><span></span><span></span><span></span><span></span></div>
+            <div class="dice-face face-2"><span class="pip"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="pip"></span></div>
+            <div class="dice-face face-3"><span class="pip"></span><span></span><span></span><span></span><span class="pip"></span><span></span><span></span><span></span><span class="pip"></span></div>
+            <div class="dice-face face-4"><span class="pip"></span><span></span><span class="pip"></span><span></span><span></span><span></span><span class="pip"></span><span></span><span class="pip"></span></div>
+            <div class="dice-face face-5"><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span></div>
+            <div class="dice-face face-6"><span class="pip"></span><span></span><span class="pip"></span><span class="pip"></span><span></span><span class="pip"></span><span class="pip"></span><span></span><span class="pip"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="fw-bold text-white mb-1 font-display">LUDO ROYAL <span class="text-warning">ARENA</span></h3>
+      <p class="text-secondary small mb-3" id="preloaderStatusText">Authenticating Player Profile...</p>
+
+      <div class="preloader-progress-track mx-auto mb-2">
+        <div class="preloader-progress-fill" id="preloaderProgressBar"></div>
+      </div>
+      <div class="font-mono small text-warning fw-bold" id="preloaderPercent">0%</div>
+    </div>
+  </div>
+
+  <!-- Google Authentication / Registration Modal -->
+  <div class="modal fade" id="authModal" tabindex="-1" aria-labelledby="authModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content royal-modal">
+        <div class="modal-header border-white border-opacity-10">
+          <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="authModalLabel">
+            <i class="bi bi-shield-lock-fill text-primary"></i> Player Sign In &amp; Registration
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="text-secondary small mb-4">
+            Sign in with your Google account to sync your player profile, ELO rating, match history, and leaderboard rank across sessions.
+          </p>
+
+          <div id="authAlert" class="alert alert-danger d-none py-2 small js-auth-alert" role="alert"></div>
+
+          <!-- Google Sign-In Button -->
+          <button type="button" id="btnGoogleSignIn" class="btn btn-light w-100 py-2 fw-semibold d-flex align-items-center justify-content-center gap-2 mb-3 js-google-signin-btn">
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/>
+              <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+              <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+              <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4.1 5.5l6.2 5.2C40.9 35.4 44 30.2 44 24c0-1.3-.1-2.6-.4-3.9z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+
+          <div class="divider-text my-3"><span>OR INSTANT GOOGLE DEMO ACCOUNT</span></div>
+
+          <form id="demoAuthForm" class="js-demo-auth-form">
+            <div class="mb-3">
+              <label class="form-label small text-secondary" for="demoDisplayName">Player Display Name</label>
+              <input type="text" class="form-control royal-input js-demo-name" id="demoDisplayName" value="Alex Rivera" maxlength="36" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small text-secondary" for="demoEmail">Email Address</label>
+              <input type="email" class="form-control royal-input js-demo-email" id="demoEmail" value="alex.rivera@gmail.com" required>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-12 col-sm-7">
+                <label class="form-label small text-secondary" for="demoPassword">Password</label>
+                <input type="password" class="form-control royal-input js-demo-password" id="demoPassword" placeholder="Optional or enter password">
+              </div>
+              <div class="col-12 col-sm-5">
+                <label class="form-label small text-secondary" for="demoColor">Token Color</label>
+                <select class="form-select royal-input js-demo-color" id="demoColor">
+                  <option value="red">Red</option>
+                  <option value="green">Green</option>
+                  <option value="yellow">Yellow</option>
+                  <option value="blue">Blue</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-royal-primary w-100 py-2 fw-semibold">
+              <i class="bi bi-lightning-charge-fill me-1"></i> Instant Sign In &amp; Sync Profile
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+  <script>
+    window.LUDO_APP_CONFIG = {
+      isAuthenticated: {% if current_user %}true{% else %}false{% endif %},
+      userUid: "{{ current_user.uid|default:'' }}",
+      playerEconomy: {{ player_economy_json|safe }},
+      csrfToken: "{{ csrf_token }}",
+      googleClientId: "{{ google_client_id|default:'' }}"
+    };
+  </script>
+  {% if google_client_id %}
+  <script async defer src="https://accounts.google.com/gsi/client"></script>
+  {% endif %}
+  <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script defer src="{% static 'ludo_app/js/auth.js' %}?v=20261223b"></script>
+  <script defer src="{% static 'ludo_app/js/offline.js' %}?v=20261223b"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

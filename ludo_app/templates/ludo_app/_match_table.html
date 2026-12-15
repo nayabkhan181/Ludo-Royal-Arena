@@ -1,0 +1,49 @@
+{% if matches %}
+<div class="table-responsive">
+  <table class="table royal-table align-middle mb-0">
+    <thead>
+      <tr>
+        <th>Winner</th>
+        <th>Mode</th>
+        <th>Participants</th>
+        <th>Duration</th>
+        <th>Turns</th>
+        <th>Date (UTC)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in matches %}
+      <tr>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <span class="color-badge {{ m.winner_color }}">{{ m.winner_color }}</span>
+            <span class="fw-semibold text-white">{{ m.winner_name }}</span>
+          </div>
+        </td>
+        <td class="small text-secondary">
+          {% if m.mode == 'vs_ai' %}Vs AI{% elif m.mode == 'pass_and_play' %}Pass &amp; Play{% else %}Custom{% endif %}
+        </td>
+        <td>
+          <div class="d-flex flex-wrap gap-1">
+            {% for p in m.players %}
+            <span class="badge bg-dark border border-white border-opacity-10 fw-normal">
+              <span class="text-{{ p.color }}">{{ p.name }}</span>
+              <span class="text-secondary">({{ p.finished_tokens }}/4, {{ p.captures }}⚔)</span>
+            </span>
+            {% endfor %}
+          </div>
+        </td>
+        <td class="font-mono small">{{ m.duration_formatted }}</td>
+        <td class="font-mono small">{{ m.total_turns }}</td>
+        <td class="font-mono small text-secondary">{{ m.created_display }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="text-center py-5 text-secondary">
+  <i class="bi bi-journal-x fs-1 d-block mb-2 opacity-50"></i>
+  {{ empty_msg }}
+</div>
+{% endif %}
